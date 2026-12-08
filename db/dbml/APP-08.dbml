@@ -1,4 +1,4 @@
-// APP-08. Каталог сервисов. Источник: ТЗ v0.4, раздел 5.
+// APP-08. Каталог сервисов. Источник: ТЗ v0.4, раздел 5; правки 2026-12-08 (sla_id nullable в DRAFT).
 
 Table service_categories {
   id uuid [pk]
@@ -64,13 +64,13 @@ Table service_offerings {
   description text
   audience varchar(100)
   channel varchar(50)
-  sla_id uuid [not null]
+  sla_id uuid [note: 'NULL допустим в DRAFT; обязателен при status = PUBLISHED (SRV-VAL-002)']
   xla_id uuid
-  delivery_mode varchar(20) [not null, note: 'workflow | explicit']
+  delivery_mode varchar(20) [not null, note: 'workflow | explicit; explicit -> workflow_id IS NULL']
   workflow_id uuid
   requestable boolean [not null, default: true]
   portal_visibility varchar(20) [not null, note: 'VISIBLE | HIDDEN | INHERIT']
-  status varchar(20) [not null, note: 'DRAFT | PUBLISHED | RETIRED']
+  status varchar(20) [not null, note: 'DRAFT | PUBLISHED | RETIRED; CHECK (status <> ''PUBLISHED'' OR sla_id IS NOT NULL)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
 

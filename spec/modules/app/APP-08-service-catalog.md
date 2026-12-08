@@ -5,138 +5,113 @@ phase: "1"
 status: Уточнено
 discussion: В работе
 blocked_by: [APP-06]
-depends_on: [APP-05, APP-06, APP-16, APP-19, PLT-05, PLT-06, PLT-09, PLT-12]
+depends_on: [APP-05, APP-06, APP-16, APP-19, PLT-02, PLT-03, PLT-05, PLT-06, PLT-09, PLT-12, PLT-16]
 owns_tables: [service_categories, services, service_category_links, service_offerings, service_dependencies]
-source: ТЗ v0.4, п. 4.3
+source: ТЗ v0.4, п. 4.3; рабочая редакция обсуждения от 2026-12-08
 ---
 
-# APP-08. Каталог сервисов
+# APP-08. Каталог сервисов (v1, черновик)
 
 ## 1. Назначение и границы
 
-Модуль отвечает на вопрос: какие сервисы и в каком виде доступны потребителям, из чего состоят, кто за них отвечает. Фундамент для APP-06, APP-16, APP-19.
+Каталог отвечает на три вопроса: что предоставляет организация, в каких вариантах это можно получить, какие сервисы обеспечивают предоставление.
 
-**Три слоя каталога:**
+APP-08 хранит структуру каталога и ссылки на условия предоставления. Не входит: реестр клиентов, выбор подписки (APP-19), расчёт сроков и нормативы SLA/OLA/UC/XLA (APP-06), исполнение маршрута (APP-16), CMDB (APP-18), договоры (APP-20), цены.
 
-1. Дерево категорий — навигация и классификация.
-2. Граф сервисов и зависимостей — направленные связи «поддерживаемый → поддерживающий».
-3. Набор сервисных предложений (BSO) — упаковка для потребителя.
+Права проверяются раздельно: видеть предложение, заказать его, видеть техническую зависимость (оператор), редактировать каталог (PLT-02). Изоляция по тенанту — PLT-03, аудит — PLT-06.
 
-**Формула:** категории — дерево; сервисы — узлы; BSO — упаковка; Supporting Services — направленные связи, не ветка иерархии.
+## 2. Объекты
 
-**Входит:**
+| Объект | Описание |
+| --- | --- |
+| service_categories | Дерево навигации (ltree + parent_id), владелец, статус, порядок. Без SLA. Глубина <= 10. |
+| services | Название, код, описание, владелец, критичность, lifecycle_status (DRAFT/ACTIVE/DEPRECATED/RETIRED), catalog_layer (business/technical), delivery_source (internal/external), portal_visibility (VISIBLE/HIDDEN/INHERIT). |
+| service_category_links | Сервис может быть в нескольких категориях; для ACTIVE сервиса ровно одна is_primary. |
+| service_offerings (BSO) | Вариант одного сервиса: название, описание, audience, channel, requestable, portal_visibility, status (DRAFT/PUBLISHED/RETIRED), delivery_mode (workflow/explicit), workflow_id, sla_id, xla_id. |
+| service_dependencies | Направленная связь «поддерживаемый -> поддерживающий»: тип, критичность, is_required, sla_impact, valid_from, valid_to. |
 
-- ServiceCategory, Service, ServiceOffering, ServiceDependency, ServiceCategoryLink;
-- связь Service ↔ Workflow (FK на APP-16);
-- бизнес-правила целостности, антипаттерны, валидации.
+## 3. Решения, принятые в обсуждении
 
-**Не входит:**
+- **D-01. SLA у предложения.** Одно предложение — один SLA (sla_id). Уровни метрик по приоритету и другим параметрам хранит и считает APP-06; в предложение не копируются. N:M и выбор SLA по типу заявки — вне v1. XLA необязательна.
+- **D-02. Черновик.** sla_id может быть NULL в DRAFT; при переходе в PUBLISHED обязателен (service_offering.no_sla).
+- **D-03. Режим explicit.** В v1 — исполнение без маршрута Workflow: workflow_id пуст, OLA/UC к предложению не привязываются, бюджет не проверяется, зависимости сервиса шагами не становятся. Явные шаги и OfferingDependency — v2.
+- **D-04. Проверка при публикации (режим workflow).** Запись черновика не проверяется. Нет OLA у шага — предупреждение и запись в аудит. Бюджет SLA по приоритету превышен — ошибка service_offering.sla_budget_exceeded с приоритетом и размером превышения; публикация возможна после явного подтверждения (флаг в запросе публикации, необязательная причина), подтверждение пишется в аудит. Разные календари на шагах — предупреждение «проверка невозможна», пока APP-06/APP-07 не задали правило. Расчёт выполняет APP-06.
+- **D-05. Подписка не найдена.** Портал: недоступное предложение заказать нельзя. Почта: регистрация неклассифицированной заявки без сервисных обязательств, SLA не применяется, далее ручная классификация. Оператор от имени Заявителя: проверяется контекст Заявителя; при отсутствии подписки оператор видит причину и может зарегистрировать заявку без обязательств с пометкой. «Нет подписки» и «скрыто с витрины» — разные события. Решение о регистрации принимает канал/APP-01, не APP-08.
+- **D-06. Вывод сервиса.** RETIRED сервис не имеет PUBLISHED предложений и действующих подписок; DRAFT предложения при выводе автоматически переводятся в RETIRED с записью в аудит. DEPRECATED не принимает новых подписок, существующие сохраняются.
 
-- SLA, OLA/UC-профили, XLA — APP-06;
-- Workflow — APP-16;
-- Subscription — APP-19;
-- OLA-профили на SupportGroup — APP-05 (FK на APP-06);
-- ServiceContract — APP-20 (Phase 2);
-- CMDB — APP-18 (Phase 3);
-- SupportingOffering (TSO), OfferingDependency — v2.
+## 4. Бизнес-правила
 
-**Два ортогональных признака типизации:** catalog_layer (business / technical), delivery_source (internal / external). Вместо 4 типов SimpleOne.
+1. У сервиса один владелец и одна основная категория (для ACTIVE).
+2. Предложение не существует без сервиса.
+3. Зависимости — на уровне сервиса.
+4. Граф зависимостей ацикличен; самоссылки и пересекающиеся периоды одной пары запрещены.
+5. Категория не зависимость; Supporting Service — роль сервиса.
+6. catalog_layer = technical -> portal_visibility = HIDDEN.
+7. PUBLISHED предложение имеет sla_id (D-02).
+8. delivery_mode = workflow -> workflow_id задан; explicit -> workflow_id пуст.
+9. workflow.service_id = offering.service_id.
+10. RETIRED сервис — см. D-06. DEPRECATED — не принимает новых подписок.
+11. Техническая карточка не попадает на витрину; чужой сервис/профиль нельзя выбрать по прямому ID (изоляция тенанта).
 
-## 2. Таблицы модуля
-
-Схема — `db/dbml/APP-08.dbml`.
-
-- **service_categories** — дерево через ltree + parent_id, owner_id (владелец категории), status, sort_order. Без SLA и операционного владельца.
-- **services** — карточка: name, code, description, owner_id, catalog_layer, delivery_source, lifecycle_status (DRAFT / ACTIVE / DEPRECATED / RETIRED), criticality, portal_visibility (VISIBLE / HIDDEN / INHERIT).
-- **service_offerings** (BSO) — service_id, name, description, audience, channel, sla_id, xla_id, delivery_mode (workflow / explicit), workflow_id, requestable, portal_visibility, status (DRAFT / PUBLISHED / RETIRED).
-- **service_category_links** — (service_id, category_id) с is_primary. Ровно одна основная категория на ACTIVE сервис.
-- **service_dependencies** — supported_service_id, supporting_service_id, dependency_type, criticality, is_required, sla_impact, valid_from, valid_to. Граф ацикличен.
-
-**Связь** Service ↔ Workflow: через workflows.service_id (APP-16) и service_offerings.workflow_id. Правило: workflow.service_id = offering.service_id.
-
-## 3. Бизнес-правила
-
-1. У сервиса один владелец и одна основная категория.
-2. ServiceOffering не существует без Service.
-3. Зависимости — на уровне Service, не ServiceOffering (кроме исключений — v2).
-4. Граф зависимостей ацикличен. Циклы запрещены в v1.
-5. Категория не является зависимостью; SupportingService не является категорией.
-6. catalog_layer = technical → portal_visibility = HIDDEN принудительно.
-7. PUBLISHED офферинг обязан иметь sla_id.
-8. delivery_mode = workflow → workflow_id NOT NULL.
-9. RETIRED сервис не имеет ACTIVE офферингов и подписок.
-10. DEPRECATED сервис не принимает новые подписки.
-
-## 4. Валидации
+## 5. Валидации
 
 | ID | Валидация |
 | --- | --- |
 | SRV-VAL-001 | У ACTIVE сервиса ровно одна основная категория |
-| SRV-VAL-002 | PUBLISHED офферинг имеет sla_id |
-| SRV-VAL-003 | delivery_mode = workflow → workflow_id задан |
+| SRV-VAL-002 | Переход в PUBLISHED требует sla_id |
+| SRV-VAL-003 | workflow -> workflow_id задан; explicit -> пуст |
 | SRV-VAL-004 | workflow.service_id = offering.service_id |
 | SRV-VAL-005 | Граф зависимостей ацикличен |
-| SRV-VAL-006 | catalog_layer = technical → portal_visibility = HIDDEN |
-| SRV-VAL-007 | RETIRED сервис без ACTIVE офферингов и подписок |
-| SRV-VAL-008 | DEPRECATED сервис не принимает новые подписки |
-| SRV-VAL-009 | Деактивация категории запрещена при активных дочерних или активных сервисах |
+| SRV-VAL-006 | technical -> HIDDEN |
+| SRV-VAL-007 | RETIRED сервис без PUBLISHED предложений и подписок (замена «ACTIVE офферинг») |
+| SRV-VAL-008 | DEPRECATED не принимает новые подписки |
+| SRV-VAL-009 | Деактивация категории запрещена при активных дочерних или сервисах |
+| SRV-VAL-010 | Публикация при превышении бюджета SLA требует подтверждения (D-04) |
 
-Защита от циклов и пересечения периодов (R-03): EXCLUDE USING gist по tstzrange(valid_from, valid_to); проверка ацикличности в транзакции SERIALIZABLE или под pg_advisory_xact_lock(tenant).
+Защита от циклов и пересечения периодов: EXCLUDE USING gist по tstzrange(valid_from, valid_to); проверка ацикличности в SERIALIZABLE или под pg_advisory_xact_lock(tenant).
 
-## 5. Антипаттерны (запрещены)
+## 6. Сценарии
 
-- Категория = сервис.
-- ServiceOffering = отдельный сервис.
-- SupportingService = подкатегория.
-- Зависимости как иерархия категорий.
-- Дублирование SupportingService.
-- Слишком гранулярные офферинги.
-- Смешивание каталога с CMDB и оргструктурой.
-- PUBLISHED офферинг без SLA.
-- Workflow от другого сервиса.
+1. Настроить услугу: категория, владелец, слой и источник; предложения внутри сервиса; общая инфраструктура связывается зависимостями, не копиями.
+2. Настроить предоставление: workflow — маршрут того же сервиса из APP-16; explicit — по D-03.
+3. Согласовать обязательства: на одном экране SLA, маршрут и участники; OLA из библиотеки группы/сервиса, UC для внешнего поставщика; профиль по умолчанию можно заменить для предложения; нормативы не копируются. Изменение общего профиля показывает затронутые предложения до пересчёта.
+4. Проверить и опубликовать: D-02, D-04.
+5. Заказать услугу: витрина показывает PUBLISHED и доступное предложение с учётом видимости и результата APP-19; SLA даёт APP-06; заявку связывает APP-01; отсутствие подписки — D-05.
+6. Сопровождать: администратор видит зависимости и использующие их предложения; клиентская витрина технический граф не раскрывает.
 
-## 6. API
+## 7. Критерии приёмки
 
-`/service-categories`, `/services`, `/services/{id}/offerings`, `/service-offerings/{id}`, `/services/{id}/dependencies`, `/service-catalog` (публичный).
+| Условие | Результат |
+| --- | --- |
+| У «Почты» два предложения; аутентификацию используют почта и другой сервис | Одна карточка аутентификации, две зависимости; цикл отклонён |
+| Публикация без SLA | Отклонена, service_offering.no_sla |
+| Workflow соседнего сервиса | Отклонено, service_offering.workflow_service_mismatch |
+| «Базовый» и «Приоритетный» используют «Сеть» с разными OLA | Оба выбора сохраняются независимо |
+| Ветви 20 и 35 мин параллельно, затем 10 мин; бюджет 40 мин | Расчёт 45 мин, превышение 5 мин; ошибка с запросом подтверждения; после подтверждения публикация и запись в аудит |
+| Нет OLA у шага | Публикация, предупреждение, запись в аудит |
+| Режим explicit | workflow_id пуст, OLA/UC недоступны, бюджет не проверяется |
+| Технический сервис в опубликованном предложении; одноимённый сервис в другом тенанте | Не на витрине; чужой сервис недоступен по ID |
+| Подписка не найдена | Портал — отказ в заказе; почта — заявка без обязательств; оператор — причина и регистрация с пометкой |
+| Вывод сервиса с DRAFT предложениями | Предложения переведены в RETIRED, аудит |
 
-## 7. Коды ошибок
+## 8. API и ошибки
 
-service.not_found, service.invalid_layer, service.invalid_source, service.invalid_lifecycle, service.has_active_offerings, service.has_active_subscriptions, service.no_primary_category, service_category.not_found, service_category.cycle_detected, service_category.has_children, service_category.has_services, service_category.depth_exceeded, service_offering.not_found, service_offering.no_sla, service_offering.invalid_delivery_mode, service_offering.workflow_service_mismatch, service_dependency.not_found, service_dependency.self_link, service_dependency.cycle_detected, service_dependency.duplicate, service.dependencies_unavailable.
+`/service-categories`, `/services`, `/services/{id}/offerings`, `/service-offerings/{id}`, `/services/{id}/dependencies`, `/service-catalog` (клиентская витрина, не анонимный доступ). Подтверждение публикации — флаг в запросе публикации, новый эндпоинт не вводится.
 
-## 8. Связи
+Новые/изменённые коды: service_offering.sla_budget_exceeded (требует подтверждения), service_offering.no_sla (только при публикации). Остальные коды — без изменений из ТЗ v0.4.
 
-- APP-06 — SLA/XLA на ServiceOffering; OLA/UC-профили на SupportingService.
-- APP-05 — OLA-профили на SupportGroup.
-- APP-16 — Workflow; workflows.service_id.
-- APP-19 — Subscription.offering_id → ServiceOffering.
-- APP-20 — ServiceContract (Phase 2).
-- APP-09/APP-10 — не входят в каталог.
-- PLT-05 — динамические поля для фильтров (не карточки сервиса).
-- PLT-06, PLT-09, PLT-12.
+## 9. Вне v1
 
-## 9. Ограничения v1
+SupportingOffering (TSO), OfferingDependency, явные шаги explicit, N:M SLA, цены, price_model/service_hours/support_level, договоры, CMDB (APP-18, Phase 3), мультиязычность, импорт, индивидуальный Customer/группы/VIP.
 
-- SupportingOffering (TSO) — v2.
-- OfferingDependency — v2.
-- UserGroup, UserType, VIP Level — v2.
-- CMDB-интеграция — Phase 3.
-- ServiceContract — APP-20, Phase 2.
-- Глобальные шаблоны + overrides — открытый вопрос.
-- Мультиязычность карточек — v2.
-- Workflow — APP-16a (MVP упрощённый).
-- Глубина категорий ≤ 10; граф зависимостей ацикличен.
+## 10. Открытые вопросы
 
-## 10. Мониторинг
-
-catalog.services.count, catalog.offerings.count, catalog.offerings.publish.rejected, catalog.dependencies.count, catalog.dependencies.cycle_detected, catalog.categories.depth_max, catalog.lifecycle.distribution, catalog.owner.load, catalog.portal.visible.count.
-
-## 11. Открытые вопросы
-
-1. Глобальные шаблоны сервисов + overrides (PLT-09) — v1 или per-tenant?
-2. Аттачменты к карточкам сервиса — через PLT-09 или отдельная таблица?
-3. Версионирование Workflow — как менять без ломки активных заявок?
-4. criticality — фиксированный enum или справочник?
-5. Мультиязычность карточек — v2?
-6. ServiceOwner — один или несколько (co-owners)?
-7. Импорт каталога — v2?
-8. OfferingDependency — v2 или не нужен?
+1. Глобальные шаблоны сервисов + overrides (PLT-09): v1 или per-tenant?
+2. Вложения карточки сервиса: через PLT-09 или отдельная таблица?
+3. criticality: enum или справочник (PLT-16)?
+4. Владелец сервиса: один или co-owners?
+5. Версионирование Workflow для открытых заявок (APP-16).
+6. APP-06: контракт SLA, правило выбора уровня метрик и запасной уровень, единственность default OLA, правило для разных календарей (APP-07).
+7. APP-19/APP-01: победитель при конфликте подписок; снимок выбора в заявке; правки HTTP 422 vs регистрация без обязательств.
+8. APP-20: нужен ли contract_ref у подписки в MVP.
+9. NFR-MODEL-002 (резолвинг <= 300 мс при 1 000 узлов, 10 000 подписок, до 10 поддерживающих сервисов) — цель, не измерение.
