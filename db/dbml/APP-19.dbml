@@ -1,0 +1,143 @@
+// APP-19. Управление подписками. Источник: ТЗ v0.4, раздел 5.
+
+Table customers {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  org_unit_id uuid [note: 'Set when ORGANIZATION']
+  user_id uuid [note: 'Set when INDIVIDUAL']
+  customer_type varchar(20) [not null, note: 'ORGANIZATION | INDIVIDUAL']
+  contract_number varchar(100)
+  billing_info jsonb
+  status varchar(20) [not null, note: 'ACTIVE | SUSPENDED | TERMINATED']
+  onboarded_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: '''
+  CHECK ((org_unit_id IS NOT NULL AND user_id IS NULL AND customer_type = 'ORGANIZATION')
+  OR (org_unit_id IS NULL AND user_id IS NOT NULL AND customer_type = 'INDIVIDUAL'))
+  '''
+
+  Indexes {
+    (tenant_id, org_unit_id) [unique, note: 'WHERE customer_type = ORGANIZATION AND status <> TERMINATED']
+    (tenant_id, user_id) [unique, note: 'WHERE customer_type = INDIVIDUAL AND status <> TERMINATED']
+    (tenant_id, status)
+  }
+}
+
+Table subscriptions {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  customer_id uuid [not null]
+  offering_id uuid [not null]
+  sla_override_id uuid
+  filter_json jsonb
+  exclude_filter_json jsonb
+  portal_visibility varchar(20) [not null, default: 'INHERIT', note: 'VISIBLE | HIDDEN | INHERIT']
+  priority int [not null, default: 100]
+  active_from timestamptz [not null]
+  active_to timestamptz
+  status varchar(20) [not null, note: 'ACTIVE | INACTIVE']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (customer_id, offering_id, priority) [unique, note: 'WHERE status = ACTIVE']
+    (customer_id, status, active_from, active_to)
+    offering_id
+    portal_visibility
+  }
+}
+
+Table user_subscription_membership {
+  user_id uuid [not null]
+  subscription_id uuid [not null]
+  matched_at timestamptz [not null]
+  match_version bigint [not null, default: 1]
+  source varchar(30) [not null, note: 'RUNTIME | MATERIALIZED | BACKFILL']
+  customer_depth int [not null, default: 0]
+  portal_visibility varchar(20) [not null, default: 'VISIBLE']
+
+  Indexes {
+    (user_id, subscription_id) [pk]
+    subscription_id
+    matched_at
+    (user_id, customer_depth)
+    (user_id, portal_visibility)
+  }
+}
+
+Table subscription_membership_audit {
+  id bigint [pk, increment]
+  tenant_id uuid [not null]
+  user_id uuid [not null]
+  subscription_id uuid [not null]
+  action varchar(20) [not null]
+  reason varchar(50) [not null]
+  portal_visibility varchar(20)
+  matched_at timestamptz [not null]
+  actor_id uuid
+  trace_id uuid
+  created_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, created_at)
+    (subscription_id, created_at)
+  }
+}
+
+Table subscription_exclusions {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  subscription_id uuid [not null]
+  exclude_type varchar(20) [not null, note: 'ORG_UNIT | USER | FILTER']
+  exclude_value jsonb [not null]
+  include_descendants boolean [not null, default: true]
+  reason varchar(50) [not null]
+  active_from timestamptz [not null]
+  active_to timestamptz
+  created_by uuid [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    subscription_id
+    (exclude_type, exclude_value)
+    (active_from, active_to)
+  }
+}
+
+Table subscription_exclusion_audit {
+  id bigint [pk, increment]
+  tenant_id uuid [not null]
+  exclusion_id uuid [not null]
+  action varchar(20) [not null]
+  reason varchar(50)
+  actor_id uuid [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (exclusion_id, created_at)
+    (actor_id, created_at)
+  }
+}
+
+Ref: customers.tenant_id > tenants.id
+Ref: customers.org_unit_id > org_units.id
+Ref: customers.user_id > users.id
+Ref: subscriptions.tenant_id > tenants.id
+Ref: subscriptions.customer_id > customers.id
+Ref: subscriptions.offering_id > service_offerings.id
+Ref: subscriptions.sla_override_id > slas.id
+Ref: user_subscription_membership.user_id > users.id
+Ref: user_subscription_membership.subscription_id > subscriptions.id
+Ref: subscription_membership_audit.tenant_id > tenants.id
+Ref: subscription_membership_audit.user_id > users.id
+Ref: subscription_membership_audit.subscription_id > subscriptions.id
+Ref: subscription_membership_audit.actor_id > users.id
+Ref: subscription_exclusions.tenant_id > tenants.id
+Ref: subscription_exclusions.subscription_id > subscriptions.id
+Ref: subscription_exclusions.created_by > users.id
+Ref: subscription_exclusion_audit.tenant_id > tenants.id
+Ref: subscription_exclusion_audit.exclusion_id > subscription_exclusions.id
+Ref: subscription_exclusion_audit.actor_id > users.id
