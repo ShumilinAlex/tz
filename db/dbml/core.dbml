@@ -1,0 +1,43 @@
+// Ядро: tenants, users. Источник: ТЗ v0.4, раздел 5.
+// Владелец: PLT-03 (tenants), PLT-02 (users).
+
+Table tenants {
+  id uuid [pk]
+  name varchar(255) [not null]
+  status varchar(20) [not null]
+  region varchar(50)
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table users {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  email varchar(255) [not null]
+  last_name varchar(100)
+  first_name varchar(100)
+  middle_name varchar(100)
+  full_name varchar(255)
+  locale varchar(10) [not null, default: 'ru']
+  timezone varchar(50) [not null, default: 'UTC']
+  status varchar(20) [not null]
+  primary_org_unit_id uuid
+  position varchar(100)
+  location_id uuid
+  company_id uuid
+  dynamic_fields jsonb
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (tenant_id, email) [unique]
+    (tenant_id, status)
+    position
+    location_id
+    primary_org_unit_id
+  }
+}
+
+Ref: users.tenant_id > tenants.id
+Ref: users.primary_org_unit_id > org_units.id
+Ref: users.location_id > locations.id

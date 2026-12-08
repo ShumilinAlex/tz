@@ -1,0 +1,120 @@
+// APP-08. Каталог сервисов. Источник: ТЗ v0.4, раздел 5.
+
+Table service_categories {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  parent_id uuid
+  name varchar(255) [not null]
+  description text
+  owner_id uuid
+  status varchar(20) [not null]
+  sort_order int [not null, default: 0]
+  path ltree [not null]
+  depth int [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    path [type: gist]
+    (tenant_id, parent_id)
+    (tenant_id, status)
+    (tenant_id, path) [unique]
+  }
+}
+
+Table services {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  name varchar(255) [not null]
+  code varchar(100)
+  description text
+  owner_id uuid [not null]
+  catalog_layer varchar(20) [not null, note: 'business | technical']
+  delivery_source varchar(20) [not null, note: 'internal | external']
+  lifecycle_status varchar(20) [not null, note: 'DRAFT | ACTIVE | DEPRECATED | RETIRED']
+  criticality varchar(20) [not null]
+  portal_visibility varchar(20) [not null, note: 'VISIBLE | HIDDEN | INHERIT']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (tenant_id, catalog_layer, lifecycle_status)
+    (tenant_id, owner_id)
+    (tenant_id, code) [unique]
+  }
+}
+
+Table service_category_links {
+  service_id uuid [not null]
+  category_id uuid [not null]
+  is_primary boolean [not null, default: false]
+
+  Indexes {
+    (service_id, category_id) [pk]
+    (service_id) [unique, note: 'WHERE is_primary = true']
+    category_id
+  }
+}
+
+Table service_offerings {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  service_id uuid [not null]
+  name varchar(255) [not null]
+  description text
+  audience varchar(100)
+  channel varchar(50)
+  sla_id uuid [not null]
+  xla_id uuid
+  delivery_mode varchar(20) [not null, note: 'workflow | explicit']
+  workflow_id uuid
+  requestable boolean [not null, default: true]
+  portal_visibility varchar(20) [not null, note: 'VISIBLE | HIDDEN | INHERIT']
+  status varchar(20) [not null, note: 'DRAFT | PUBLISHED | RETIRED']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (tenant_id, service_id, status)
+    sla_id
+    workflow_id
+  }
+}
+
+Table service_dependencies {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  supported_service_id uuid [not null]
+  supporting_service_id uuid [not null]
+  dependency_type varchar(50)
+  criticality varchar(20) [not null]
+  is_required boolean [not null, default: true]
+  sla_impact varchar(20)
+  valid_from timestamptz [not null]
+  valid_to timestamptz
+  notes text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (supported_service_id, valid_to)
+    (supporting_service_id, valid_to)
+    (supported_service_id, supporting_service_id) [unique, note: 'WHERE valid_to IS NULL; + EXCLUDE USING gist (supported_service_id WITH =, supporting_service_id WITH =, tstzrange(valid_from, valid_to) WITH &&)']
+  }
+}
+
+Ref: service_categories.tenant_id > tenants.id
+Ref: service_categories.parent_id > service_categories.id
+Ref: service_categories.owner_id > users.id
+Ref: services.tenant_id > tenants.id
+Ref: services.owner_id > users.id
+Ref: service_category_links.service_id > services.id
+Ref: service_category_links.category_id > service_categories.id
+Ref: service_offerings.tenant_id > tenants.id
+Ref: service_offerings.service_id > services.id
+Ref: service_offerings.sla_id > slas.id
+Ref: service_offerings.xla_id > xla_policies.id
+Ref: service_offerings.workflow_id > workflows.id
+Ref: service_dependencies.tenant_id > tenants.id
+Ref: service_dependencies.supported_service_id > services.id
+Ref: service_dependencies.supporting_service_id > services.id
