@@ -1,0 +1,40 @@
+# Реестр модулей. Источник: ТЗ v0.4, п. 3.1–3.2.
+# status: Уточнено | Заготовка | Позже | Расширим позже
+# discussion: Не начато | В работе | Готово | Требует обсуждения
+modules:
+  - {id: PLT-01, title: Идентификация и доступ, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-02, title: Пользователи и роли, phase: "1", status: Позже, discussion: В работе}
+  - {id: PLT-03, title: Тенанты и изоляция данных, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-04, title: Конфигурация и справочники, phase: "1", status: Заготовка, discussion: В работе}
+  - {id: PLT-05, title: Динамические поля, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-06, title: Аудит и мониторинг, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-07, title: Фоновые задачи и планировщик, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-08, title: Управление коммуникациями, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-09, title: Файловое хранилище, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-10, title: Интеграции и API, phase: "1/2", status: Уточнено, discussion: Не начато}
+  - {id: PLT-11, title: Поиск, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-12, title: Отчётность, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-13, title: Безопасность и криптография, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: PLT-14, title: IDM / управление ресурсами, phase: "2/3", status: Уточнено, discussion: Не начато}
+  - {id: PLT-15, title: Лицензии, phase: "2/3", status: Уточнено, discussion: Не начато}
+  - {id: PLT-16, title: Управление языками и языковыми пакетами, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: APP-01, title: Обращения, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: APP-02, title: Типы заявок, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: APP-03, title: Статусные модели, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: APP-04, title: Связи объектов, phase: "1/2", status: Позже, discussion: В работе}
+  - {id: APP-05, title: Маршрутизация и группы, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: APP-06, title: SLA/OLA/UC/XLA, phase: "1", status: Уточнено, discussion: Требует обсуждения, blocks: [APP-08, APP-19]}
+  - {id: APP-07, title: Календари и графики, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: APP-08, title: Каталог сервисов, phase: "1", status: Уточнено, discussion: В работе, blocked_by: [APP-06]}
+  - {id: APP-09, title: Организационная структура, phase: "1", status: Уточнено, discussion: Готово}
+  - {id: APP-10, title: Адреса и локации, phase: "1/2", status: Уточнено, discussion: В работе, blocked_by: [APP-06]}
+  - {id: APP-11, title: Объединения групп и согласующих, phase: "2/3", status: Заготовка, discussion: Не начато}
+  - {id: APP-12, title: Делегирование, phase: "1/2", status: Уточнено, discussion: Не начато}
+  - {id: APP-13, title: Диалоги в заявке, phase: "1/2", status: Уточнено, discussion: Не начато}
+  - {id: APP-14, title: Шаблоны ответов, phase: "1", status: Уточнено, discussion: Не начато}
+  - {id: APP-15, title: База знаний, phase: "1/2", status: Уточнено, discussion: Не начато}
+  - {id: APP-16, title: Workflow, phase: "1/2", status: Расширим позже, discussion: В работе}
+  - {id: APP-17, title: Согласования, phase: "2", status: Уточнено, discussion: Не начато}
+  - {id: APP-18, title: CMDB / Asset / Capacity, phase: "3", status: Уточнено, discussion: Не начато}
+  - {id: APP-19, title: Управление подписками, phase: "1", status: Уточнено, discussion: В работе, blocked_by: [APP-06]}
+  - {id: APP-20, title: Service Contract, phase: "2", status: Заготовка, discussion: Не начато}
