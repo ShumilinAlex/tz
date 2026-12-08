@@ -1,0 +1,15 @@
+// APP-20. Service Contract (Phase 2). Источник: ТЗ v0.4, раздел 5.
+
+Table service_contracts {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  customer_id uuid [not null]
+  terms jsonb
+  sla_overrides_ref uuid
+  billing_terms jsonb
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Ref: service_contracts.tenant_id > tenants.id
+Ref: service_contracts.customer_id > customers.id

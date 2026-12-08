@@ -1,0 +1,115 @@
+// APP-06. SLA/OLA/UC/XLA. Источник: ТЗ v0.4, раздел 5.
+// Внимание: модуль требует обсуждения; предложенный контракт (п. 13.4: sla_targets, два FK владельца в ola_profiles) здесь ещё не отражён.
+
+Table slas {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  name varchar(255) [not null]
+  type varchar(20) [not null, note: 'SLA | UC (OLA вынесен в ola_profiles); CHECK (type IN (''SLA'',''UC''))']
+  response_target_minutes int
+  resolution_target_minutes int
+  calendar_id uuid
+  status varchar(20) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (tenant_id, type)
+    (tenant_id, status)
+  }
+}
+
+Table xla_policies {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  name varchar(255) [not null]
+  metric_type varchar(30) [not null, note: 'CSAT | NPS | UX']
+  status varchar(20) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (tenant_id, metric_type)
+  }
+}
+
+Table ola_profiles {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  owner_type varchar(20) [not null, note: 'SUPPORTING_SERVICE | SUPPORT_GROUP']
+  owner_id uuid [not null]
+  name varchar(255) [not null]
+  priority_matrix jsonb
+  is_default boolean [not null, default: false]
+  status varchar(20) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Полиморфный owner_type/owner_id. Альтернатива: два FK (support_group_id, supporting_service_id) с CHECK «ровно одно не NULL» (предложено в п. 13.4). Выбор — при проектировании APP-06.'
+
+  Indexes {
+    (tenant_id, owner_type, owner_id)
+    (tenant_id, status)
+  }
+}
+
+Table uc_profiles {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  supporting_service_id uuid [not null]
+  name varchar(255) [not null]
+  priority_matrix jsonb
+  supplier varchar(255)
+  is_default boolean [not null, default: false]
+  status varchar(20) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (tenant_id, supporting_service_id)
+    (tenant_id, status)
+  }
+}
+
+Table offering_ola_commitments {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  offering_id uuid [not null]
+  step_type varchar(20) [not null, note: 'SUPPORTING_SERVICE | SUPPORT_GROUP']
+  step_id uuid [not null]
+  ola_profile_id uuid [not null]
+  sequence int [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    offering_id
+    ola_profile_id
+  }
+}
+
+Table offering_uc_commitments {
+  id uuid [pk]
+  tenant_id uuid [not null]
+  offering_id uuid [not null]
+  step_type varchar(20) [not null]
+  step_id uuid [not null]
+  uc_profile_id uuid [not null]
+  sequence int [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    offering_id
+    uc_profile_id
+  }
+}
+
+Ref: slas.tenant_id > tenants.id
+Ref: xla_policies.tenant_id > tenants.id
+Ref: ola_profiles.tenant_id > tenants.id
+Ref: uc_profiles.tenant_id > tenants.id
+Ref: offering_ola_commitments.tenant_id > tenants.id
+Ref: offering_ola_commitments.offering_id > service_offerings.id
+Ref: offering_ola_commitments.ola_profile_id > ola_profiles.id
+Ref: offering_uc_commitments.tenant_id > tenants.id
+Ref: offering_uc_commitments.offering_id > service_offerings.id
+Ref: offering_uc_commitments.uc_profile_id > uc_profiles.id
