@@ -1,40 +1,376 @@
-# Реестр модулей. Источник: ТЗ v0.4, п. 3.1–3.2.
-# status: Уточнено | Заготовка | Позже | Расширим позже
-# discussion: Не начато | В работе | Готово | Требует обсуждения
+# Реестр модулей — единый источник. Источник данных: ТЗ v0.4, п. 3.1–3.2, 4.1–4.2.
+#
+# summary    — справочное описание из ТЗ v0.4 (не ТЗ на модуль, только чтобы понимать, что это)
+# tables     — таблицы модуля по реестру ТЗ (если есть в DBML — указано в dbml)
+# spec_level — none: подробного ТЗ нет | draft: рабочий файл начат | full: подробное ТЗ
+# spec       — путь к файлу ТЗ в spec/modules/ (null, пока файла нет)
+# dbml       — путь к схеме в db/dbml/ (null, если схемы нет)
+# status     — Уточнено | Заготовка | Позже | Расширим позже
+# discussion — Не начато | В работе | Готово | Требует обсуждения
 modules:
-  - {id: PLT-01, title: Идентификация и доступ, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-02, title: Пользователи и роли, phase: "1", status: Позже, discussion: В работе}
-  - {id: PLT-03, title: Тенанты и изоляция данных, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-04, title: Конфигурация и справочники, phase: "1", status: Заготовка, discussion: В работе}
-  - {id: PLT-05, title: Динамические поля, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-06, title: Аудит и мониторинг, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-07, title: Фоновые задачи и планировщик, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-08, title: Управление коммуникациями, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-09, title: Файловое хранилище, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-10, title: Интеграции и API, phase: "1/2", status: Уточнено, discussion: Не начато}
-  - {id: PLT-11, title: Поиск, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-12, title: Отчётность, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-13, title: Безопасность и криптография, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: PLT-14, title: IDM / управление ресурсами, phase: "2/3", status: Уточнено, discussion: Не начато}
-  - {id: PLT-15, title: Лицензии, phase: "2/3", status: Уточнено, discussion: Не начато}
-  - {id: PLT-16, title: Управление языками и языковыми пакетами, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: APP-01, title: Обращения, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: APP-02, title: Типы заявок, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: APP-03, title: Статусные модели, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: APP-04, title: Связи объектов, phase: "1/2", status: Позже, discussion: В работе}
-  - {id: APP-05, title: Маршрутизация и группы, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: APP-06, title: SLA/OLA/UC/XLA, phase: "1", status: Уточнено, discussion: Требует обсуждения, blocks: [APP-08, APP-19]}
-  - {id: APP-07, title: Календари и графики, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: APP-08, title: Каталог сервисов, phase: "1", status: Уточнено, discussion: В работе, blocked_by: [APP-06]}
-  - {id: APP-09, title: Организационная структура, phase: "1", status: Уточнено, discussion: Готово}
-  - {id: APP-10, title: Адреса и локации, phase: "1/2", status: Уточнено, discussion: В работе, blocked_by: [APP-06]}
-  - {id: APP-11, title: Объединения групп и согласующих, phase: "2/3", status: Заготовка, discussion: Не начато}
-  - {id: APP-12, title: Делегирование, phase: "1/2", status: Уточнено, discussion: Не начато}
-  - {id: APP-13, title: Диалоги в заявке, phase: "1/2", status: Уточнено, discussion: Не начато}
-  - {id: APP-14, title: Шаблоны ответов, phase: "1", status: Уточнено, discussion: Не начато}
-  - {id: APP-15, title: База знаний, phase: "1/2", status: Уточнено, discussion: Не начато}
-  - {id: APP-16, title: Workflow, phase: "1/2", status: Расширим позже, discussion: В работе}
-  - {id: APP-17, title: Согласования, phase: "2", status: Уточнено, discussion: Не начато}
-  - {id: APP-18, title: CMDB / Asset / Capacity, phase: "3", status: Уточнено, discussion: Не начато}
-  - {id: APP-19, title: Управление подписками, phase: "1", status: Уточнено, discussion: В работе, blocked_by: [APP-06]}
-  - {id: APP-20, title: Service Contract, phase: "2", status: Заготовка, discussion: Не начато}
+  # ---------- Платформенные ----------
+  - id: PLT-01
+    title: Идентификация и доступ
+    summary: Вход email/password, Argon2, access/refresh JWT с ротацией, logout/logout-all, MFA для админов, no-store, машиночитаемые коды ошибок, TLS и rate limiting в production.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [users, sessions]
+  - id: PLT-02
+    title: Пользователи и роли
+    summary: RBAC с правами до полей (объект → поле → действие), дерево и композиция ролей, разрешение конфликтов (запрет важнее), роли-исполнители и роли-владельцы, роли v2 как расширение.
+    phase: "1"
+    status: Позже
+    discussion: В работе
+    spec_level: none
+    spec: null
+    dbml: db/dbml/core.dbml  # только users
+    tables: [users, roles, permissions, role_permissions, user_roles]
+  - id: PLT-03
+    title: Тенанты и изоляция данных
+    summary: DB-per-tenant, provisioning/suspension/deletion, region pinning, metering, single-tenant on-prem на том же артефакте, запрет cross-tenant.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: db/dbml/core.dbml
+    tables: [tenants]
+  - id: PLT-04
+    title: Конфигурация и справочники
+    summary: Приоритеты, критичность, влияние, матрица; кастомные справочники; коды закрытия (заготовка); версионирование, sandbox, аудит.
+    phase: "1"
+    status: Заготовка
+    discussion: В работе
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [dictionaries, dictionary_items, priority_matrix, closing_codes, config_versions]
+  - id: PLT-05
+    title: Динамические поля
+    summary: Расширяемые поля у заявки, клиента, пользователя, компании и др. Типы: текст, число, дата, список, дерево, пользователь, ссылка, файл. Источник полей для фильтров подписок (APP-19).
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [dynamic_field_definitions, dynamic_field_values]
+  - id: PLT-06
+    title: Аудит и мониторинг
+    summary: Аудит действий, журнал производительности, системный журнал, управление сеансами (просмотр, сброс), логи/метрики/трассировка/health-check.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [audit_log, session_log, performance_log]
+  - id: PLT-07
+    title: Фоновые задачи и планировщик
+    summary: Очереди, retry, DLQ, идемпотентность, задачи по расписанию, планировщик SLA-таймеров, уведомлений, email, регламентных работ.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [outbox_events, scheduled_tasks, task_runs]
+  - id: PLT-08
+    title: Управление коммуникациями
+    summary: Каналы портал, email, SMS, мессенджеры, соцсети (VK/OK — RU, FB/IG — Western), телефония, API. Единая история, дедупликация, защита от петель, pluggable-адаптеры. Каналы Phase 1 — портал и email (привести в соответствие, п. 13.3).
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [channels, messages, message_threads, notification_templates, communication_subscriptions]
+  - id: PLT-09
+    title: Файловое хранилище
+    summary: S3-совместимое/on-prem хранилище через абстракцию, лимиты, вирус-сканирование, retention, права.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [files, file_links]
+  - id: PLT-10
+    title: Интеграции и API
+    summary: REST, webhooks, версионирование, AD/LDAP/SSO, Teams/Slack, телефония, мониторинг, журнал и повтор вызовов, идемпотентность.
+    phase: "1/2"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [integrations, webhook_endpoints, integration_logs]
+  - id: PLT-11
+    title: Поиск
+    summary: Поиск по заявкам, комментариям, БЗ, справочникам. Права в результатах, отдельный поисковый слой, индексация.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [search_index_meta]
+  - id: PLT-12
+    title: Отчётность
+    summary: Дашборды, KPI (FR, MTTR, SLA, backlog, CSAT), экспорт CSV/XLSX, разрезы, read-replica, метрики per tenant, XLA-агрегаты.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [report_definitions, report_runs]
+  - id: PLT-13
+    title: Безопасность и криптография
+    summary: TLS 1.3 / ГОСТ TLS, КриптоПро, secrets vault, шифрование в покое и в транзите, SAST/DAST/SCA в CI, SBOM, патчинг, 152-ФЗ/GDPR.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [security_policies, secrets_meta]
+  - id: PLT-14
+    title: IDM / управление ресурсами
+    summary: Учёт ресурсов, связь с пользователями/ролями, заявки на доступ, аудит.
+    phase: "2/3"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [resources, resource_assignments, access_requests]
+  - id: PLT-15
+    title: Лицензии
+    summary: Серверные/конкурентные лицензии, потребление, лог подключений, сброс сессии.
+    phase: "2/3"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [licenses, license_usage, license_connection_log]
+  - id: PLT-16
+    title: Управление языками и языковыми пакетами
+    summary: Базовые ru/en; дополнительные через языковые пакеты (манифест, подпись, UI-строки, шаблоны). Жизненный цикл пакета, fallback: выбранная → тенант → ru. Аудит.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [locales, language_packs, language_pack_versions, user_locales]
+  # ---------- Прикладные ----------
+  - id: APP-01
+    title: Обращения
+    summary: Список, карточка, статусы, назначение, комментарии (публичные/внутренние), история, вложения, связи, массовые действия. Requester из контекста; Initiator неизменяем; видимость в SQL до выдачи. Черновик модели — ТЗ v0.4, п. 13.6 (R-09).
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [tickets, ticket_comments, ticket_status_history, ticket_attachments, ticket_links]
+  - id: APP-02
+    title: Типы заявок
+    summary: Базовый набор (инцидент, изменение, запрос), клиент создаёт свои, свой префикс, привязка статусной модели, диалогов, бизнес-правил, workflow, шаблонов, SLA, кодов закрытия.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [ticket_types]
+  - id: APP-03
+    title: Статусные модели
+    summary: Дерево статусов, переходы с таймерами и условиями, авто-переход при выполнении условий. На уровне тенанта, привязка к типам заявок; признак pauses_sla (см. APP-06).
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [status_models, statuses, status_transitions]
+  - id: APP-04
+    title: Связи объектов
+    summary: Реестр типов объектов и связей, кардинальности 1:1/1:N/N:M, двусторонность. Требуется реестр типов связей.
+    phase: "1/2"
+    status: Позже
+    discussion: В работе
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [object_links, link_types]
+  - id: APP-05
+    title: Маршрутизация и группы
+    summary: Правила маршрутизации, очереди групп, назначение/переназначение/делегирование, видимость по группам, перевод между группами с комментарием. SupportGroup имеет библиотеку OLA-профилей (FK на APP-06).
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [routing_rules, support_groups, support_group_members, queues, support_group_ola_profiles]
+  - id: APP-06
+    title: SLA/OLA/UC/XLA
+    summary: SLA-политики (P1–P4, календарь, эскалации), OLA/UC-профили как библиотеки на SupportingService и SupportGroup, XLA (CSAT/NPS), форма «Согласование обязательств», валидация sum/max. Требует обсуждения; блокирует APP-08, APP-10, APP-19.
+    phase: "1"
+    status: Уточнено
+    discussion: Требует обсуждения
+    spec_level: draft
+    spec: spec/modules/app/APP-06-sla-ola-uc-xla.md
+    dbml: db/dbml/APP-06.dbml
+    tables: [slas, xla_policies, ola_profiles, uc_profiles, supporting_service_ola_profiles, supporting_service_uc_profiles, offering_ola_commitments, offering_uc_commitments]
+    blocks: [APP-08, APP-10, APP-19]
+  - id: APP-07
+    title: Календари и графики
+    summary: Графики агентов/групп, производственные календари, праздники, часовые пояса, рабочие окна.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [calendars, calendar_holidays, work_schedules]
+  - id: APP-08
+    title: Каталог сервисов
+    summary: Категории, сервисы, офферинги (BSO), граф зависимостей сервисов.
+    phase: "1"
+    status: Уточнено
+    discussion: В работе
+    spec_level: full
+    spec: spec/modules/app/APP-08-service-catalog.md
+    dbml: db/dbml/APP-08.dbml
+    tables: [service_categories, services, service_category_links, service_offerings, service_dependencies]
+    blocked_by: [APP-06]
+  - id: APP-09
+    title: Организационная структура
+    summary: Компании и подразделения, дерево через ltree.
+    phase: "1"
+    status: Уточнено
+    discussion: Готово
+    spec_level: full
+    spec: spec/modules/app/APP-09-org-structure.md
+    dbml: db/dbml/APP-09.dbml
+    tables: [org_units]
+  - id: APP-10
+    title: Адреса и локации
+    summary: Адресный справочник (ФИАС) и логические локации, дерево через ltree.
+    phase: "1/2"
+    status: Уточнено
+    discussion: В работе
+    spec_level: full
+    spec: spec/modules/app/APP-10-addresses-locations.md
+    dbml: db/dbml/APP-10.dbml
+    tables: [addresses, locations]
+    blocked_by: [APP-06]
+  - id: APP-11
+    title: Объединения групп и согласующих
+    summary: Заготовка. Что объединяется, по какому признаку, как используется в маршрутизации/согласованиях/workflow.
+    phase: "2/3"
+    status: Заготовка
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: []
+  - id: APP-12
+    title: Делегирование
+    summary: Срок или бессрочно, полное или частичное (согласование, исполнение), аудит, связь с PLT-02 и APP-17.
+    phase: "1/2"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [delegations]
+  - id: APP-13
+    title: Диалоги в заявке
+    summary: Форма по кнопке в заявке (переход статуса, кастомная кнопка, действие), объект в workflow, набор полей; использует динамические поля PLT-05 как источник схемы.
+    phase: "1/2"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [dialogs, dialog_fields, dialog_results]
+  - id: APP-14
+    title: Шаблоны ответов
+    summary: Шаблоны с переменными, макросы, быстрые ответы, подстановка полей заявки, привязка к типам заявок.
+    phase: "1"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [response_templates]
+  - id: APP-15
+    title: База знаний
+    summary: Статьи, категории, теги, поиск с правами, версионирование, привязка к заявке, обратная связь, локализация RU/EN.
+    phase: "1/2"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [kb_articles, kb_categories, kb_versions, kb_feedback]
+  - id: APP-16
+    title: Workflow
+    summary: Маршрут предоставления. MVP (APP-16a) — список шагов (Supporting Service / Support Group), последовательные/параллельные, условия; Phase 2 (APP-16b) — визуальный конструктор, действия, уведомления, API-вызовы, таймеры, версионирование. В DBML v0.4 нет workflow_versions (в workflows есть поле version). Открытые: версионирование без ломки активных заявок, расширенный перечень шагов и триггеров.
+    phase: "1/2"
+    status: Расширим позже
+    discussion: В работе
+    spec_level: none
+    spec: null
+    dbml: db/dbml/APP-16.dbml
+    tables: [workflows, workflow_versions, workflow_steps]
+  - id: APP-17
+    title: Согласования
+    summary: Простые и сложные согласования, многоэтапные, параллельные/последовательные, «все/любой/N из M», делегирование, сроки, аудит. Участник — Approver.
+    phase: "2"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [approval_routes, approval_steps, approval_decisions]
+  - id: APP-18
+    title: CMDB / Asset / Capacity
+    summary: CI, связи, владельцы, влияние на услуги; учёт активов, жизненный цикл, импорт; capacity-метрики и прогнозы.
+    phase: "3"
+    status: Уточнено
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: null
+    tables: [ci, ci_links, assets, capacity_metrics]
+  - id: APP-19
+    title: Управление подписками
+    summary: Subscription → ServiceOffering, Customer (ORG/INDIVIDUAL), фильтры include/exclude, portal_visibility, резолвинг и трассировка, материализация членства.
+    phase: "1"
+    status: Уточнено
+    discussion: В работе
+    spec_level: full
+    spec: spec/modules/app/APP-19-subscriptions.md
+    dbml: db/dbml/APP-19.dbml
+    tables: [customers, subscriptions, user_subscription_membership, subscription_membership_audit, subscription_exclusions, subscription_exclusion_audit]
+    blocked_by: [APP-06]
+  - id: APP-20
+    title: Service Contract
+    summary: Договор как юридическая оболочка (id, customer_id, terms, sla_overrides_ref, billing_terms). В MVP — только Subscription.contract_ref. R-15 (предложено): в Phase 2 уникальность Customer меняется на (org_unit_id, service_contract_id); contract_number и billing_info в customers — deprecated.
+    phase: "2"
+    status: Заготовка
+    discussion: Не начато
+    spec_level: none
+    spec: null
+    dbml: db/dbml/APP-20.dbml
+    tables: [service_contracts]
